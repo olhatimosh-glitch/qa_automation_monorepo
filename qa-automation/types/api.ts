@@ -29,3 +29,9 @@ export interface CreateRecipeResponseBody {
 export interface ErrorResponseBody {
   message: string;
 }
+
+export interface RecipesListResponseBody {
+  data: {
+    data: unknown[];
+  };
+}

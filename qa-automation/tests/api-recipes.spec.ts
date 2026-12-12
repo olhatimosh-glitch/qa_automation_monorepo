@@ -5,6 +5,7 @@ import {
   ErrorResponseBody,
   NewRecipePayload,
   CreateRecipeResponseBody,
+  RecipesListResponseBody,
 } from '../types/api';
 
 test.use({ baseURL: 'http://localhost:4040/api/' });
@@ -13,7 +14,8 @@ let accessToken: string;
 
 const newRecipe: NewRecipePayload = {
   title: `Борщ${Date.now()}`,
-  description: 'Класичний український суп на основі буряка з овочами та мʼясом.',
+  description:
+    'Класичний український суп на основі буряка з овочами та мʼясом.',
   category: 'Dinner',
   area: 'Ukraine',
   time: '60 minutes',
@@ -44,13 +46,15 @@ test('GET /recipes returns list of recipes', async ({ request }) => {
 
   expect(response.status()).toBe(200);
 
-  const body = await response.json();
+  const body: RecipesListResponseBody = await response.json();
 
   expect(Array.isArray(body.data.data)).toBeTruthy();
   expect(body.data.data.length).toBeGreaterThan(0);
 });
 
-test('POST /auth/login with wrong password fails', async ({ request }) => {
+test('POST /auth/login with wrong password fails', async ({
+  request,
+}) => {
   const response = await request.post('auth/login', {
     data: {
       ...DEFAULT_USER,
@@ -103,4 +107,11 @@ test('POST /recipes without token fails', async ({ request }) => {
   });
 
   expect(response.status()).toBe(401);
+});
+test('GET nonexistent recipe returns 404', async ({ request }) => {
+  const response = await request.get(
+    'recipes/000000000000000000000000',
+  );
+
+  expect(response.status()).toBe(404);
 });
