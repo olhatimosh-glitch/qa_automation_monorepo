@@ -25,10 +25,35 @@ export default defineConfig({
     },
     {
       name: 'chromium',
+      testIgnore: /locale\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
       },
       dependencies: ['setup'],
+    },
+    {
+      name: 'ua',
+      testMatch: /locale\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        locale: 'uk-UA',
+      },
+    },
+    {
+      name: 'en',
+      testMatch: /locale\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        locale: 'en-US',
+      },
+    },
+    {
+      name: 'pl',
+      testMatch: /locale\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        locale: 'pl-PL',
+      },
     },
   ],
 });
