@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { DEFAULT_USER } from '../data/test-user';
-import {
+import type {
   LoginResponseBody,
   ErrorResponseBody,
   NewRecipePayload,
@@ -8,9 +8,9 @@ import {
   RecipesListResponseBody,
 } from '../types/api';
 
-test.use({ baseURL: 'http://localhost:4040/api/' });
-
-let accessToken: string;
+test.use({
+  baseURL: 'http://localhost:4040/api/',
+});
 
 const newRecipe: NewRecipePayload = {
   title: `Борщ${Date.now()}`,
@@ -30,88 +30,133 @@ const newRecipe: NewRecipePayload = {
   ],
 };
 
-test.beforeAll(async ({ request }) => {
-  const response = await request.post('auth/login', {
-    data: DEFAULT_USER,
-  });
+test(
+  'GET /recipes returns list of recipes',
+  async ({ request }) => {
+    const response = await request.get('recipes');
 
-  expect(response.ok()).toBeTruthy();
+    expect(response.status()).toBe(200);
 
-  const loginBody: LoginResponseBody = await response.json();
-  accessToken = loginBody.data.accessToken;
-});
+    const body: RecipesListResponseBody =
+      await response.json();
 
-test('GET /recipes returns list of recipes', async ({ request }) => {
-  const response = await request.get('recipes');
+    expect(Array.isArray(body.data.data)).toBeTruthy();
 
-  expect(response.status()).toBe(200);
+    expect(
+      body.data.data.length,
+    ).toBeGreaterThan(0);
+  },
+);
 
-  const body: RecipesListResponseBody = await response.json();
-
-  expect(Array.isArray(body.data.data)).toBeTruthy();
-  expect(body.data.data.length).toBeGreaterThan(0);
-});
-
-test('POST /auth/login with wrong password fails', async ({
-  request,
-}) => {
-  const response = await request.post('auth/login', {
-    data: {
-      ...DEFAULT_USER,
-      password: 'wrong-password',
-    },
-  });
-
-  expect(response.status()).toBe(401);
-
-  const body: ErrorResponseBody = await response.json();
-  expect(body.message).toBeDefined();
-});
-
-test('POST /recipes creates a recipe and it is retrievable', async ({
-  request,
-}) => {
-  const createResponse = await request.post('recipes', {
-    data: newRecipe,
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  expect(createResponse.status()).toBe(201);
-
-  const createBody: CreateRecipeResponseBody =
-    await createResponse.json();
-
-  expect(createBody.data).toMatchObject({
-    title: newRecipe.title,
-    description: newRecipe.description,
-    category: newRecipe.category,
-  });
-
-  const getResponse = await request.get(
-    `recipes/${createBody.data.id}`,
-    {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
+test(
+  'POST /auth/login with wrong password fails',
+  async ({ request }) => {
+    const response = await request.post('auth/login', {
+      data: {
+        ...DEFAULT_USER,
+        password: 'wrong-password',
       },
-    },
-  );
+    });
 
-  expect(getResponse.status()).toBe(200);
-});
+    expect(response.status()).toBe(401);
 
-test('POST /recipes without token fails', async ({ request }) => {
-  const response = await request.post('recipes', {
-    data: newRecipe,
-  });
+    const body: ErrorResponseBody =
+      await response.json();
 
-  expect(response.status()).toBe(401);
-});
-test('GET nonexistent recipe returns 404', async ({ request }) => {
-  const response = await request.get(
-    'recipes/000000000000000000000000',
-  );
+    expect(body.message).toBeDefined();
+  },
+);
 
-  expect(response.status()).toBe(404);
-});
+test(
+  'POST /recipes creates a recipe and it is retrievable',
+  async ({ request }, testInfo) => {
+    const uniqueUser = {
+      name: 'Api Tester',
+      email:
+        `api-${testInfo.workerIndex}-` +
+        `${Date.now()}@test.com`,
+      password: 'Test1234!',
+    };
+
+    const registerResponse = await request.post(
+      'auth/register',
+      {
+        data: uniqueUser,
+      },
+    );
+
+    expect(registerResponse.status()).toBe(201);
+
+    const loginResponse = await request.post(
+      'auth/login',
+      {
+        data: {
+          email: uniqueUser.email,
+          password: uniqueUser.password,
+        },
+      },
+    );
+
+    expect(loginResponse.status()).toBe(200);
+
+    const loginBody: LoginResponseBody =
+      await loginResponse.json();
+
+    const accessToken =
+      loginBody.data.accessToken;
+
+    const createResponse = await request.post(
+      'recipes',
+      {
+        data: newRecipe,
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    );
+
+    expect(createResponse.status()).toBe(201);
+
+    const createBody: CreateRecipeResponseBody =
+      await createResponse.json();
+
+    expect(createBody.data).toMatchObject({
+      title: newRecipe.title,
+      description: newRecipe.description,
+      category: newRecipe.category,
+    });
+
+    const getResponse = await request.get(
+      `recipes/${createBody.data.id}`,
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    );
+
+    expect(getResponse.status()).toBe(200);
+  },
+);
+
+test(
+  'POST /recipes without token fails',
+  async ({ request }) => {
+    const response = await request.post('recipes', {
+      data: newRecipe,
+    });
+
+    expect(response.status()).toBe(401);
+  },
+);
+
+test(
+  'GET nonexistent recipe returns 404',
+  async ({ request }) => {
+    const response = await request.get(
+      'recipes/000000000000000000000000',
+    );
+
+    expect(response.status()).toBe(404);
+  },
+);
