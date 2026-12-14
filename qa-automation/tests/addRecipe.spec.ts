@@ -3,6 +3,7 @@ import { expect } from '@playwright/test';
 import { test } from '../fixtures';
 import { RecipeCategory } from '../types/enums';
 import type { RecipeFixture } from '../types/fixtures';
+import { uniqueRecipeTitle } from './helpers/unique-data';
 
 const RECIPE_DETAILS_PATH_PREFIX = '/recipes/';
 const REQUIRED_FIELD_MESSAGE = 'Required';
@@ -15,8 +16,7 @@ const TEST_PHOTO_PATH = resolve(
   'test-photo.png',
 );
 
-const testRecipe: RecipeFixture = {
-  title: `Automated Soup ${Date.now()}`,
+const testRecipe: Omit<RecipeFixture, 'title'> = {
   description:
     'A recipe created by an automated Playwright test.',
   time: '30',
@@ -31,25 +31,37 @@ const testRecipe: RecipeFixture = {
 test.describe('Додавання рецепта', () => {
   test(
     'успішно створює рецепт з усіма полями',
-    async ({ addRecipePage }) => {
+    async ({ addRecipePage }, testInfo) => {
       await addRecipePage.uploadPhoto(TEST_PHOTO_PATH);
-      await addRecipePage.fillTitle(testRecipe.title);
+
+      await addRecipePage.fillTitle(
+        uniqueRecipeTitle(testInfo.workerIndex),
+      );
+
       await addRecipePage.fillDescription(
         testRecipe.description,
       );
-      await addRecipePage.fillCookingTime(testRecipe.time);
+
+      await addRecipePage.fillCookingTime(
+        testRecipe.time,
+      );
+
       await addRecipePage.fillCalories(
         testRecipe.calories,
       );
+
       await addRecipePage.selectCategory(
         testRecipe.category,
       );
+
       await addRecipePage.selectIngredient(
         testRecipe.ingredientName,
       );
+
       await addRecipePage.fillIngredientAmount(
         testRecipe.ingredientAmount,
       );
+
       await addRecipePage.addIngredient();
 
       await expect(
@@ -59,6 +71,7 @@ test.describe('Додавання рецепта', () => {
       await addRecipePage.fillInstructions(
         testRecipe.instructions,
       );
+
       await addRecipePage.submit();
 
       await expect(
@@ -82,6 +95,7 @@ test.describe('Додавання рецепта', () => {
         await addRecipePage.getErrorMessagesTexts();
 
       expect(errorMessages.length).toBeGreaterThan(0);
+
       expect(errorMessages).toContain(
         REQUIRED_FIELD_MESSAGE,
       );

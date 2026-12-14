@@ -9,7 +9,7 @@ export default defineConfig({
 
   retries: process.env.CI ? 2 : 0,
 
-  workers: process.env.CI ? 1 : undefined,
+  workers: process.env.CI ? 2 : undefined,
 
   reporter: 'html',
 
@@ -32,7 +32,7 @@ export default defineConfig({
       dependencies: ['setup'],
     },
     {
-      name: 'ua',
+      name: 'chromium-ua',
       testMatch: /locale\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
@@ -40,7 +40,7 @@ export default defineConfig({
       },
     },
     {
-      name: 'en',
+      name: 'chromium-en',
       testMatch: /locale\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
@@ -48,7 +48,7 @@ export default defineConfig({
       },
     },
     {
-      name: 'pl',
+      name: 'chromium-pl',
       testMatch: /locale\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
